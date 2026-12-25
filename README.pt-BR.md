@@ -20,8 +20,8 @@ Imagens feitas com um servidor local de teste.
 
 Baixe na aba [Releases](https://github.com/Henriquehoff4/velocity/releases):
 
-- `Velocity Setup 1.0.0.exe`: instalador (na aba Releases o GitHub mostra como `Velocity.Setup.1.0.0.exe`).
-- `Velocity-1.0.0-portatil.exe`: não precisa de instalação.
+- `Velocity Setup 1.1.0.exe`: instalador (na aba Releases o GitHub mostra como `Velocity.Setup.1.1.0.exe`).
+- `Velocity-1.1.0-portatil.exe`: não precisa de instalação.
 
 O executável não tem assinatura digital, então o SmartScreen pode avisar na primeira vez. Clique em "Mais informações" e "Executar assim mesmo".
 

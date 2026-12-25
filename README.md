@@ -32,8 +32,8 @@ Taken with a local test server.
 
 Download it from [Releases](https://github.com/Henriquehoff4/velocity/releases):
 
-- `Velocity.Setup.1.0.0.exe`: installer.
-- `Velocity-1.0.0-portatil.exe`: portable, nothing to install.
+- `Velocity.Setup.1.1.0.exe`: installer.
+- `Velocity-1.1.0-portatil.exe`: portable, nothing to install.
 
 The executable is not code signed, so SmartScreen may warn you the first time. Choose "More info" and then "Run anyway".
 
