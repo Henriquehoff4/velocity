@@ -1,0 +1,39 @@
+{
+  "languageTag": {
+    "message": "pt-BR",
+    "description": "Language of these texts, for screen readers."
+  },
+  "extensionName": {
+    "message": "Velocity — enviar downloads"
+  },
+  "extensionDescription": {
+    "message": "Envia os downloads do navegador para o Velocity. Você confirma cada um dentro do aplicativo."
+  },
+  "help": {
+    "message": "Copie a porta e o código em Velocity, Ajustes, Captura do navegador. Cada download é confirmado dentro do aplicativo."
+  },
+  "sendDownloads": {
+    "message": "Enviar downloads para o Velocity"
+  },
+  "port": {
+    "message": "Porta"
+  },
+  "accessCode": {
+    "message": "Código de acesso"
+  },
+  "minimumSize": {
+    "message": "Tamanho mínimo, em MB"
+  },
+  "saveAndTest": {
+    "message": "Salvar e testar"
+  },
+  "connected": {
+    "message": "Conectado ao Velocity."
+  },
+  "wrongCode": {
+    "message": "O código de acesso não confere."
+  },
+  "noAnswer": {
+    "message": "Velocity não respondeu. Abra o app e ligue a captura em Ajustes."
+  }
+}

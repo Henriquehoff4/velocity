@@ -1,0 +1,39 @@
+{
+  "languageTag": {
+    "message": "en",
+    "description": "Language of these texts, for screen readers."
+  },
+  "extensionName": {
+    "message": "Velocity: send downloads"
+  },
+  "extensionDescription": {
+    "message": "Sends browser downloads to Velocity. You confirm each one inside the app."
+  },
+  "help": {
+    "message": "Copy the port and the code from Velocity, Settings, Browser capture. Each download is confirmed inside the app."
+  },
+  "sendDownloads": {
+    "message": "Send downloads to Velocity"
+  },
+  "port": {
+    "message": "Port"
+  },
+  "accessCode": {
+    "message": "Access code"
+  },
+  "minimumSize": {
+    "message": "Minimum size, in MB"
+  },
+  "saveAndTest": {
+    "message": "Save and test"
+  },
+  "connected": {
+    "message": "Connected to Velocity."
+  },
+  "wrongCode": {
+    "message": "The access code does not match."
+  },
+  "noAnswer": {
+    "message": "Velocity did not answer. Open the app and turn on capture in Settings."
+  }
+}

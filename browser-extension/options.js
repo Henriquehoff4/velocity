@@ -1,5 +1,10 @@
 const field = (id) => document.getElementById(id);
 
+document.documentElement.lang = chrome.i18n.getMessage('languageTag');
+for (const element of document.querySelectorAll('[data-i18n]')) {
+  element.textContent = chrome.i18n.getMessage(element.dataset.i18n);
+}
+
 chrome.storage.local.get({ enabled: false, port: 17654, token: '', minBytes: 1048576 }).then((config) => {
   field('enabled').checked = config.enabled;
   field('port').value = config.port;
@@ -19,8 +24,8 @@ field('save').addEventListener('click', async () => {
   });
   try {
     const response = await fetch(`http://127.0.0.1:${port}/capture`, { method: 'GET', headers: { Authorization: `Bearer ${token}` } });
-    status.textContent = response.status === 404 ? 'Conectado ao Velocity.' : 'O código de acesso não confere.';
+    status.textContent = chrome.i18n.getMessage(response.status === 404 ? 'connected' : 'wrongCode');
   } catch {
-    status.textContent = 'Velocity não respondeu. Abra o app e ligue a captura em Ajustes.';
+    status.textContent = chrome.i18n.getMessage('noAnswer');
   }
 });

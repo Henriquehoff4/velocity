@@ -283,7 +283,7 @@ public sealed class Manager : IAsyncDisposable
             }
             catch (Exception e)
             {
-                result = new DownloadResult(DownloadEnd.Failed, "internal", $"Erro interno: {e.GetType().Name}");
+                result = new DownloadResult(DownloadEnd.Failed, "internal", Lang.Pick($"Internal error: {e.GetType().Name}", $"Erro interno: {e.GetType().Name}"));
             }
             OnEnded(item, job, result);
         });
@@ -596,7 +596,7 @@ public sealed class Manager : IAsyncDisposable
         var text = raw.Trim();
         if (text.StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase)) return ("torrent", null);
         if (!Uri.TryCreate(text, UriKind.Absolute, out var url) || !AllowedSchemes.Contains(url.Scheme) || string.IsNullOrEmpty(url.Host))
-            throw new EngineError("bad-url", "Esse link não é um endereço http, https ou magnet válido.");
+            throw new EngineError("bad-url", Lang.Pick("This link is not a valid http, https or magnet address.", "Esse link não é um endereço http, https ou magnet válido."));
         if (url.AbsolutePath.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)) return ("torrent", url);
         return ("http", url);
     }
@@ -623,7 +623,7 @@ public sealed class Manager : IAsyncDisposable
             {
                 result["ok"] = true;
                 result["name"] = url != null ? FileNames.FromResponse(null, url, "") : MagnetName(raw);
-                result["server"] = url?.Host ?? "Rede BitTorrent";
+                result["server"] = url?.Host ?? Lang.Pick("BitTorrent network", "Rede BitTorrent");
                 result["size"] = -1;
                 result["toolReady"] = ToolFinder.Find("aria2c") != null;
                 return result;
@@ -650,13 +650,13 @@ public sealed class Manager : IAsyncDisposable
         {
             result["ok"] = false;
             result["code"] = "network";
-            result["message"] = "Não foi possível conectar ao servidor. Confira o endereço e a conexão.";
+            result["message"] = Lang.Pick("Could not connect to the server. Check the address and the connection.", "Não foi possível conectar ao servidor. Confira o endereço e a conexão.");
         }
         catch (TaskCanceledException)
         {
             result["ok"] = false;
             result["code"] = "timeout";
-            result["message"] = "O servidor demorou demais para responder.";
+            result["message"] = Lang.Pick("The server took too long to respond.", "O servidor demorou demais para responder.");
         }
         catch (EngineError error)
         {
@@ -698,9 +698,9 @@ public sealed class Manager : IAsyncDisposable
         var priority = Math.Clamp((int)Json.Long(args, "priority", 1), 0, 2);
         var checksum = NormalizeChecksum(Json.Str(args, "checksum"));
         var torrentFile = Json.Str(args, "torrentFile");
-        if (urls.Count == 0 && torrentFile.Length == 0) throw new EngineError("no-links", "Cole pelo menos um link.");
+        if (urls.Count == 0 && torrentFile.Length == 0) throw new EngineError("no-links", Lang.Pick("Paste at least one link.", "Cole pelo menos um link."));
         if (folder.Length == 0) folder = _settings.Folder;
-        if (!Path.IsPathFullyQualified(folder)) throw new EngineError("bad-folder", "Escolha uma pasta de destino válida.");
+        if (!Path.IsPathFullyQualified(folder)) throw new EngineError("bad-folder", Lang.Pick("Choose a valid destination folder.", "Escolha uma pasta de destino válida."));
         var authorization = Json.Str(args, "authorization");
         var cookie = Json.Str(args, "cookie");
         var referer = Json.Str(args, "referer");
@@ -713,17 +713,17 @@ public sealed class Manager : IAsyncDisposable
             if (torrentFile.Length > 0)
             {
                 if (!Path.IsPathFullyQualified(torrentFile) || !torrentFile.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase))
-                    throw new EngineError("bad-file", "Escolha um arquivo .torrent.");
+                    throw new EngineError("bad-file", Lang.Pick("Choose a .torrent file.", "Escolha um arquivo .torrent."));
                 var item = NewItem("torrent", "file:" + torrentFile, folder, priority);
                 item.Name = Path.GetFileNameWithoutExtension(torrentFile);
-                item.Display = "Arquivo .torrent";
-                item.Server = "Rede BitTorrent";
+                item.Display = Lang.Pick(".torrent file", "Arquivo .torrent");
+                item.Server = Lang.Pick("BitTorrent network", "Rede BitTorrent");
                 added.Add(item);
             }
             if (asMirrors && urls.Count > 1)
             {
                 var valid = urls.Select(u => Classify(u)).ToList();
-                if (valid.Any(v => v.Kind != "http")) throw new EngineError("bad-mirrors", "Mirrors precisam ser links http ou https do mesmo arquivo.");
+                if (valid.Any(v => v.Kind != "http")) throw new EngineError("bad-mirrors", Lang.Pick("Mirrors must be http or https links to the same file.", "Mirrors precisam ser links http ou https do mesmo arquivo."));
                 var item = NewItem("http", urls[0], folder, priority);
                 item.Mirrors = urls.Skip(1).ToList();
                 FillHttp(item, valid[0].Url!, checksum, authorization, cookie, referer);
@@ -740,8 +740,8 @@ public sealed class Manager : IAsyncDisposable
                     else
                     {
                         item.Name = url != null ? FileNames.FromResponse(null, url, "") : MagnetName(raw);
-                        item.Display = url != null ? DisplayOf(url) : "Link magnet";
-                        item.Server = url?.Host ?? "Rede BitTorrent";
+                        item.Display = url != null ? DisplayOf(url) : Lang.Pick("Magnet link", "Link magnet");
+                        item.Server = url?.Host ?? Lang.Pick("BitTorrent network", "Rede BitTorrent");
                     }
                     if (kind == "video")
                     {
@@ -807,7 +807,7 @@ public sealed class Manager : IAsyncDisposable
             40 => "sha1:" + text,
             64 => "sha256:" + text,
             128 => "sha512:" + text,
-            _ => throw new EngineError("bad-checksum", "Checksum inválido. Use um hash MD5, SHA-1, SHA-256 ou SHA-512."),
+            _ => throw new EngineError("bad-checksum", Lang.Pick("Invalid checksum. Use an MD5, SHA-1, SHA-256 or SHA-512 hash.", "Checksum inválido. Use um hash MD5, SHA-1, SHA-256 ou SHA-512.")),
         };
     }
 
@@ -815,7 +815,7 @@ public sealed class Manager : IAsyncDisposable
     {
         foreach (var item in _items)
             if (item.Id == id) return item;
-        throw new EngineError("not-found", "Esse download não existe mais.");
+        throw new EngineError("not-found", Lang.Pick("This download no longer exists.", "Esse download não existe mais."));
     }
 
     public void Pause(string id)
@@ -919,7 +919,7 @@ public sealed class Manager : IAsyncDisposable
         lock (_gate)
         {
             var item = Require(id);
-            if (item.Job != null || item.Status != "done") throw new EngineError("busy", "Só downloads concluídos saem da lista sem cancelar.");
+            if (item.Job != null || item.Status != "done") throw new EngineError("busy", Lang.Pick("Only finished downloads can leave the list without being cancelled.", "Só downloads concluídos saem da lista sem cancelar."));
             _items.Remove(item);
             MarkDirty();
         }
@@ -991,7 +991,7 @@ public sealed class Manager : IAsyncDisposable
         var id = Json.Str(args, "id");
         var raw = Json.Str(args, "url").Trim();
         var (kind, url) = Classify(raw);
-        if (kind != "http") throw new EngineError("bad-url", "Use um link http ou https.");
+        if (kind != "http") throw new EngineError("bad-url", Lang.Pick("Use an http or https link.", "Use um link http ou https."));
         Item item;
         lock (_gate) item = Require(id);
         var (clean, auth) = HttpProtocol.SplitUserInfo(url!, item.Authorization != null ? new RequestAuth { Authorization = item.Authorization, Cookie = item.Cookie } : null);
@@ -999,7 +999,7 @@ public sealed class Manager : IAsyncDisposable
         lock (_gate)
         {
             if (item.Size > 0 && probe.Size != item.Size)
-                throw new EngineError("link-mismatch", $"Esse link é de outro arquivo: tem {Format.Bytes(Math.Max(probe.Size, 0))}, e o download tem {Format.Bytes(item.Size)}.");
+                throw new EngineError("link-mismatch", Lang.Pick($"This link is for another file: it has {Format.Bytes(Math.Max(probe.Size, 0))}, and the download has {Format.Bytes(item.Size)}.", $"Esse link é de outro arquivo: tem {Format.Bytes(Math.Max(probe.Size, 0))}, e o download tem {Format.Bytes(item.Size)}."));
             item.Url = raw;
             item.Server = probe.Server;
             item.Display = DisplayOf(clean);
@@ -1188,11 +1188,11 @@ public sealed class Manager : IAsyncDisposable
                 using var response = await _pool.Get(link).SendAsync(request, timeout.Token);
                 var text = (await response.Content.ReadAsStringAsync(timeout.Token)).Trim();
                 if (System.Net.IPAddress.TryParse(text, out _)) ip = text;
-                else error = "Resposta inválida do serviço.";
+                else error = Lang.Pick("Invalid response from the service.", "Resposta inválida do serviço.");
             }
             catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException)
             {
-                error = "A rede não respondeu.";
+                error = Lang.Pick("The network did not respond.", "A rede não respondeu.");
             }
             lock (_gate)
             {

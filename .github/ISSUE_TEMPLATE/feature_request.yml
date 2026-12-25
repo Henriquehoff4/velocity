@@ -1,0 +1,22 @@
+name: Idea / Sugestão
+description: Suggest an improvement. English or Portuguese.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve? / Que problema isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see? / O que você gostaria de ver?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to work on it? / Quer trabalhar nisso?
+      options:
+        - label: Yes, I can open a pull request / Sim, posso abrir um pull request

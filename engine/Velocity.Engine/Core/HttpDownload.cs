@@ -238,15 +238,15 @@ public sealed class HttpDownload
                     if (result == null && _changed && restarts++ < 2)
                     {
                         _changed = false;
-                        _note = "O arquivo mudou no servidor. O download recomeçou do zero.";
+                        _note = Lang.Pick("The file changed on the server. The download started over.", "O arquivo mudou no servidor. O download recomeçou do zero.");
                         DiscardPartial();
                         continue;
                     }
                     if (result == null && _changed)
-                        return new DownloadResult(DownloadEnd.Failed, "file-changed", "O arquivo mudou no servidor durante o download.");
+                        return new DownloadResult(DownloadEnd.Failed, "file-changed", Lang.Pick("The file changed on the server during the download.", "O arquivo mudou no servidor durante o download."));
                     if (result == null && _fallbackSingle)
                     {
-                        _note = "O servidor não respeitou pedidos parciais. Baixando por uma conexão só.";
+                        _note = Lang.Pick("The server did not honor partial requests. Downloading over a single connection.", "O servidor não respeitou pedidos parciais. Baixando por uma conexão só.");
                         DiscardPartial();
                         result = await RunSingleAsync(ct);
                     }
@@ -255,7 +255,7 @@ public sealed class HttpDownload
                 {
                     result = await RunSingleAsync(ct);
                 }
-                return result ?? new DownloadResult(DownloadEnd.Failed, "internal", "O download terminou sem resultado.");
+                return result ?? new DownloadResult(DownloadEnd.Failed, "internal", Lang.Pick("The download ended without a result.", "O download terminou sem resultado."));
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -276,11 +276,11 @@ public sealed class HttpDownload
         }
         catch (IOException e)
         {
-            return new DownloadResult(DownloadEnd.Failed, "disk-error", $"Falha ao gravar o arquivo: {e.Message}");
+            return new DownloadResult(DownloadEnd.Failed, "disk-error", Lang.Pick($"Could not write the file: {e.Message}", $"Falha ao gravar o arquivo: {e.Message}"));
         }
         catch (UnauthorizedAccessException)
         {
-            return new DownloadResult(DownloadEnd.Failed, "disk-denied", "O Windows negou a gravação nessa pasta. Escolha outra pasta de destino.");
+            return new DownloadResult(DownloadEnd.Failed, "disk-denied", Lang.Pick("Windows denied writing to this folder. Choose another destination folder.", "O Windows negou a gravação nessa pasta. Escolha outra pasta de destino."));
         }
         finally
         {
@@ -298,12 +298,12 @@ public sealed class HttpDownload
     private static string DescribeNetwork(HttpRequestException e) => e.InnerException is SocketException socket
         ? socket.SocketErrorCode switch
         {
-            SocketError.HostNotFound or SocketError.TryAgain or SocketError.NoData => "Não foi possível encontrar o servidor. Confira o endereço e a conexão.",
-            SocketError.ConnectionRefused => "O servidor recusou a conexão.",
-            SocketError.TimedOut => "O servidor não respondeu a tempo.",
-            _ => "A conexão com o servidor falhou.",
+            SocketError.HostNotFound or SocketError.TryAgain or SocketError.NoData => Lang.Pick("Could not find the server. Check the address and the connection.", "Não foi possível encontrar o servidor. Confira o endereço e a conexão."),
+            SocketError.ConnectionRefused => Lang.Pick("The server refused the connection.", "O servidor recusou a conexão."),
+            SocketError.TimedOut => Lang.Pick("The server did not respond in time.", "O servidor não respondeu a tempo."),
+            _ => Lang.Pick("The connection to the server failed.", "A conexão com o servidor falhou."),
         }
-        : "A conexão com o servidor falhou.";
+        : Lang.Pick("The connection to the server failed.", "A conexão com o servidor falhou.");
 
     private NetLink FirstLink()
     {
@@ -316,7 +316,7 @@ public sealed class HttpDownload
         lock (_gate)
         {
             var next = new Dictionary<string, NetLink>();
-            if (found.Count == 0) next["default"] = new NetLink { Id = "default", Name = "Rede padrão" };
+            if (found.Count == 0) next["default"] = new NetLink { Id = "default", Name = Lang.Pick("Default network", "Rede padrão") };
             else if (found.Count == 1 && found[0].Kind != "test") next[found[0].Id] = found[0] with { LocalV4 = null, LocalV6 = null };
             else foreach (var link in found) next[link.Id] = link;
             _links.Clear();
@@ -356,19 +356,19 @@ public sealed class HttpDownload
             {
                 if (result.Size != primary.Size || !result.Ranges || !await SameContentAsync(client, primary, source, result, ct))
                 {
-                    _note = $"O mirror {result.Server} foi ignorado porque não tem o mesmo arquivo.";
+                    _note = Lang.Pick($"Mirror {result.Server} was ignored because it does not have the same file.", $"O mirror {result.Server} foi ignorado porque não tem o mesmo arquivo.");
                     continue;
                 }
             }
             _sources.Add(new SourceState { Spec = source, Final = result.FinalUrl, Same = result.SameOriginAsRequest, Etag = result.Etag });
         }
-        if (primary == null) throw firstFailure ?? new HttpFailure("network", "Nenhum dos endereços respondeu.");
+        if (primary == null) throw firstFailure ?? new HttpFailure("network", Lang.Pick("None of the addresses responded.", "Nenhum dos endereços respondeu."));
         _probe = primary;
         _size = primary.Size;
         _resumable = primary.Ranges;
         _spec.OnProbed?.Invoke(primary);
         if (_spec.ExpectedSize > 0 && primary.Size > 0 && _spec.ExpectedSize != primary.Size)
-            _note = "O tamanho do arquivo no servidor mudou. O download recomeçou do zero.";
+            _note = Lang.Pick("The size of the file on the server changed. The download started over.", "O tamanho do arquivo no servidor mudou. O download recomeçou do zero.");
     }
 
     private async Task<ProbeResult> ProbeWithRetryAsync(HttpMessageInvoker client, SourceSpec source, CancellationToken ct)
@@ -495,9 +495,9 @@ public sealed class HttpDownload
             }
             if (cursor < size) _map!.Invalidate(cursor, size);
             lock (_gate) _journal?.Rewrite(_spec.JournalPath, _header, _extents);
-            _note = "Alguns trechos gravados não conferiram e estão sendo baixados de novo.";
+            _note = Lang.Pick("Some written pieces did not match and are being downloaded again.", "Alguns trechos gravados não conferiram e estão sendo baixados de novo.");
         }
-        return new DownloadResult(DownloadEnd.Failed, "verify-failed", "Os dados gravados continuam sem conferir depois de 3 tentativas. Verifique o disco de destino.");
+        return new DownloadResult(DownloadEnd.Failed, "verify-failed", Lang.Pick("The written data still does not match after 3 attempts. Check the destination disk.", "Os dados gravados continuam sem conferir depois de 3 tentativas. Verifique o disco de destino."));
     }
 
     private async Task LoadOrCreateAsync(long size, CancellationToken ct)
@@ -514,7 +514,7 @@ public sealed class HttpDownload
             {
                 extents.RemoveAll(e => bad.Contains(e));
                 _journal.Rewrite(_spec.JournalPath, _header!, extents);
-                _note = "Alguns trechos salvos não conferiram e serão baixados de novo.";
+                _note = Lang.Pick("Some saved pieces did not match and will be downloaded again.", "Alguns trechos salvos não conferiram e serão baixados de novo.");
             }
             lock (_gate) _extents.AddRange(extents);
             _map = new SegmentMap(size, extents.Select(e => (e.Start, e.End)));
@@ -524,7 +524,7 @@ public sealed class HttpDownload
             opened?.Journal.Dispose();
             TryDelete(_spec.PartPath);
             var free = NativeDisk.FreeSpace(_spec.Folder);
-            if (free >= 0 && free < size) throw new FatalDownload("disk-full", $"Faltam {Format.Bytes(size - free)} no disco de destino. Libere espaço ou escolha outra pasta.");
+            if (free >= 0 && free < size) throw new FatalDownload("disk-full", Lang.Pick($"The destination disk needs {Format.Bytes(size - free)} more. Free up space or choose another folder.", $"Faltam {Format.Bytes(size - free)} no disco de destino. Libere espaço ou escolha outra pasta."));
             OpenFile(size, true);
             _journal = Journal.Create(_spec.JournalPath, _header!);
             lock (_gate) _extents.Clear();
@@ -533,7 +533,7 @@ public sealed class HttpDownload
         _sessionDoneBase = _map.DoneBytes;
         var remaining = size - _map.DoneBytes;
         var freeNow = NativeDisk.FreeSpace(_spec.Folder);
-        if (freeNow >= 0 && freeNow < remaining) throw new FatalDownload("disk-full", $"Faltam {Format.Bytes(remaining - freeNow)} no disco de destino. Libere espaço ou escolha outra pasta.");
+        if (freeNow >= 0 && freeNow < remaining) throw new FatalDownload("disk-full", Lang.Pick($"The destination disk needs {Format.Bytes(remaining - freeNow)} more. Free up space or choose another folder.", $"Faltam {Format.Bytes(remaining - freeNow)} no disco de destino. Libere espaço ou escolha outra pasta."));
         var profile = _spec.Profile;
         var memory = _spec.Hosts?.Get(probe_host());
         var start = size < 8 * 1024 * 1024 ? 1 : size < 32 * 1024 * 1024 ? Math.Min(2, profile.StartConnections) : profile.StartConnections;
@@ -579,7 +579,7 @@ public sealed class HttpDownload
             if (_lastFailure != null && NoUsableSources()) break;
             if (now - _lastProgress > _spec.NoProgressMs)
             {
-                _fatal = new FatalDownload(_lastFailure?.Code ?? "network", _lastFailure?.Message ?? "O download ficou parado por muito tempo sem receber dados.");
+                _fatal = new FatalDownload(_lastFailure?.Code ?? "network", _lastFailure?.Message ?? Lang.Pick("The download was stalled for too long without receiving data.", "O download ficou parado por muito tempo sem receber dados."));
                 break;
             }
             if (now - lastLinks >= 2000)
@@ -629,7 +629,7 @@ public sealed class HttpDownload
         if (!_map.IsComplete)
         {
             if (_lastFailure != null) throw _lastFailure;
-            throw new HttpFailure("network", "Nenhuma fonte do arquivo está respondendo.");
+            throw new HttpFailure("network", Lang.Pick("No source of the file is responding.", "Nenhuma fonte do arquivo está respondendo."));
         }
         return null;
     }
@@ -783,7 +783,7 @@ public sealed class HttpDownload
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _fatal ??= new FatalDownload("disk-error", $"Falha ao gravar o arquivo: {e.Message}");
+            _fatal ??= new FatalDownload("disk-error", Lang.Pick($"Could not write the file: {e.Message}", $"Falha ao gravar o arquivo: {e.Message}"));
         }
         finally
         {
@@ -879,7 +879,7 @@ public sealed class HttpDownload
                     _fallbackSingle = true;
                     _run?.Cancel();
                 }
-                throw new HttpFailure("invalid-range", "O servidor devolveu um trecho diferente do pedido.", status);
+                throw new HttpFailure("invalid-range", Lang.Pick("The server returned a different piece than the one requested.", "O servidor devolveu um trecho diferente do pedido."), status);
             }
             CheckEtag(response, source);
             return range.To!.Value + 1;
@@ -894,15 +894,15 @@ public sealed class HttpDownload
                 {
                     _changed = true;
                     _run?.Cancel();
-                    throw new HttpFailure("file-changed", "O arquivo mudou no servidor.", status);
+                    throw new HttpFailure("file-changed", Lang.Pick("The file changed on the server.", "O arquivo mudou no servidor."), status);
                 }
             }
             _fallbackSingle = true;
             _run?.Cancel();
-            throw new HttpFailure("invalid-range", "O servidor ignorou o pedido parcial.", status);
+            throw new HttpFailure("invalid-range", Lang.Pick("The server ignored the partial request.", "O servidor ignorou o pedido parcial."), status);
         }
         HttpProtocol.Ensure(response);
-        throw new HttpFailure("http", $"Resposta inesperada do servidor ({status}).", status);
+        throw new HttpFailure("http", Lang.Pick($"Unexpected server response ({status}).", $"Resposta inesperada do servidor ({status})."), status);
     }
 
     private void CheckEtag(HttpResponseMessage response, SourceState source)
@@ -911,7 +911,7 @@ public sealed class HttpDownload
         if (etag.Length == 0 || source.Etag.Length == 0 || etag == source.Etag) return;
         _changed = true;
         _run?.Cancel();
-        throw new HttpFailure("file-changed", "O arquivo mudou no servidor.", (int)response.StatusCode);
+        throw new HttpFailure("file-changed", Lang.Pick("The file changed on the server.", "O arquivo mudou no servidor."), (int)response.StatusCode);
     }
 
     private async Task PumpStreamAsync(Worker worker, Segment seg, SourceState source, Stream stream, byte[] buffer, long limit, CancellationToken ct)
@@ -933,7 +933,7 @@ public sealed class HttpDownload
                 var startRead = Stopwatch.GetTimestamp();
                 var read = await stream.ReadAsync(buffer.AsMemory(filled, want), ct);
                 Interlocked.Add(ref _netTicks, Stopwatch.GetTimestamp() - startRead);
-                if (read <= 0) throw new IOException("A conexão terminou antes do fim do trecho.");
+                if (read <= 0) throw new IOException(Lang.Pick("The connection ended before the end of the piece.", "A conexão terminou antes do fim do trecho."));
                 filled += read;
                 worker.LastByte = Environment.TickCount64;
                 Interlocked.Add(ref worker.Received, read);
@@ -973,7 +973,7 @@ public sealed class HttpDownload
             }
             catch (IOException e) when ((e.HResult & 0xFFFF) is 112 or 39)
             {
-                throw new FatalDownload("disk-full", "O disco de destino ficou cheio. Libere espaço e continue o download.");
+                throw new FatalDownload("disk-full", Lang.Pick("The destination disk is full. Free up space and resume the download.", "O disco de destino ficou cheio. Libere espaço e continue o download."));
             }
             Interlocked.Add(ref _diskTicks, Stopwatch.GetTimestamp() - start);
             worker.Extents.Append(seg.Pos, buffer.AsSpan(0, allowed));
@@ -1102,7 +1102,7 @@ public sealed class HttpDownload
                 return;
             }
             lock (_gate) source.Dead = true;
-            _lastFailure = failure.Code is "needs-auth" or "not-found" ? failure : new HttpFailure("link-expired", "O link expirou. Cole um link novo para continuar de onde parou.", failure.Status);
+            _lastFailure = failure.Code is "needs-auth" or "not-found" ? failure : new HttpFailure("link-expired", Lang.Pick("The link expired. Paste a new link to continue where it stopped.", "O link expirou. Cole um link novo para continuar de onde parou."), failure.Status);
         }
         finally
         {
@@ -1337,7 +1337,7 @@ public sealed class HttpDownload
                     _phase = "verifying";
                     Publish();
                     var bad = await ExtentVerifier.FindBadAsync(_handle!, _extents, 2, null, ct);
-                    if (bad.Count > 0) throw new IOException("Os dados gravados não conferem.");
+                    if (bad.Count > 0) throw new IOException(Lang.Pick("The written data does not match.", "Os dados gravados não conferem."));
                 }
                 return await FinishAsync(total, _spec.Profile.Verify, ct);
             }
@@ -1396,14 +1396,14 @@ public sealed class HttpDownload
                     }
                     catch (IOException e) when ((e.HResult & 0xFFFF) is 112 or 39)
                     {
-                        throw new FatalDownload("disk-full", "O disco de destino ficou cheio. Libere espaço e tente de novo.");
+                        throw new FatalDownload("disk-full", Lang.Pick("The destination disk is full. Free up space and try again.", "O disco de destino ficou cheio. Libere espaço e tente de novo."));
                     }
                     Interlocked.Add(ref _diskTicks, Stopwatch.GetTimestamp() - start);
                     worker.Extents.Append(position, buffer.AsSpan(0, read));
                     position += read;
                     Interlocked.Exchange(ref _singleDone, position);
                 }
-                if (expected >= 0 && position != expected) throw new IOException("A conexão terminou antes do fim do arquivo.");
+                if (expected >= 0 && position != expected) throw new IOException(Lang.Pick("The connection ended before the end of the file.", "A conexão terminou antes do fim do arquivo."));
                 return position;
             }
             finally
@@ -1437,7 +1437,7 @@ public sealed class HttpDownload
             }
             else if (!ok.Value)
             {
-                return new DownloadResult(DownloadEnd.Failed, "checksum-mismatch", "O arquivo baixado não bate com o checksum informado. Ele foi mantido como arquivo parcial e não deve ser usado.", Size: size, ChecksumState: "mismatch");
+                return new DownloadResult(DownloadEnd.Failed, "checksum-mismatch", Lang.Pick("The downloaded file does not match the checksum you gave. It was kept as a partial file and should not be used.", "O arquivo baixado não bate com o checksum informado. Ele foi mantido como arquivo parcial e não deve ser usado."), Size: size, ChecksumState: "mismatch");
             }
             else
             {

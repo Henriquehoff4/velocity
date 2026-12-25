@@ -30,7 +30,7 @@ let page;
 async function launch() {
   app = await electron.launch({
     executablePath: electronPath,
-    args: [root],
+    args: [root, '--lang=pt-BR'],
     env: {
       ...process.env,
       VELOCITY_TEST: '1',

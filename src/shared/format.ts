@@ -1,7 +1,17 @@
+import { locale, t } from './i18n';
+
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 function decimal(value: number, digits: number): string {
-  return value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return value.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+export function formatInteger(value: number): string {
+  return Math.round(value).toLocaleString(locale());
+}
+
+export function formatPlain(value: number): string {
+  return value.toLocaleString(locale(), { maximumFractionDigits: 2, useGrouping: false });
 }
 
 export function formatBytes(value: number): string {
@@ -29,11 +39,11 @@ export function splitSpeed(value: number): { number: string; unit: string } {
 
 export function formatEta(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '—';
-  if (seconds < 1) return 'menos de 1 s';
+  if (seconds < 1) return t('less than 1 s');
   const total = Math.round(seconds);
   if (total < 60) return `${total} s`;
-  if (total < 3600) return `${Math.floor(total / 60)} min ${String(total % 60).padStart(2, '0')} s`;
-  if (total < 86400) return `${Math.floor(total / 3600)} h ${String(Math.floor((total % 3600) / 60)).padStart(2, '0')} min`;
+  if (total < 3600) return t('{0} min {1} s', Math.floor(total / 60), String(total % 60).padStart(2, '0'));
+  if (total < 86400) return t('{0} h {1} min', Math.floor(total / 3600), String(Math.floor((total % 3600) / 60)).padStart(2, '0'));
   return `${Math.floor(total / 86400)} d ${Math.floor((total % 86400) / 3600)} h`;
 }
 
@@ -45,7 +55,7 @@ export function formatPercent(done: number, size: number): string {
 
 export function formatDate(ms: number): string {
   if (!ms) return '—';
-  return new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(ms).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' });
 }
 
 export function parseSpeedInput(text: string): number | null {

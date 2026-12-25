@@ -1,6 +1,6 @@
 # Avisos de software de terceiros
 
-O Velocity usa as ferramentas abaixo como programas externos. Elas não estão neste repositório. O comando `npm run tools` baixa os binários para `resources/tools/` e eles são incluídos nos instaladores gerados por `npm run dist`.
+O Velocity usa as ferramentas abaixo como programas externos. Elas não estão neste repositório. O comando `npm run tools` copia os binários do `PATH` da sua máquina para `resources/tools/` e eles são incluídos nos instaladores gerados por `npm run dist`.
 
 ## aria2
 

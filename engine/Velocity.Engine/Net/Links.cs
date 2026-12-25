@@ -31,7 +31,7 @@ public static class NetworkMonitor
         {
             var list = new List<NetLink>();
             for (var i = 0; i < test.Length; i++)
-                list.Add(new NetLink { Id = $"test-{i}", Name = $"Teste {i + 1} ({test[i]})", Kind = "test", LocalV4 = test[i], Gateway = $"test-gw-{i}", Subnet = test[i].ToString(), Virtual = true });
+                list.Add(new NetLink { Id = $"test-{i}", Name = Lang.Pick($"Test {i + 1} ({test[i]})", $"Teste {i + 1} ({test[i]})"), Kind = "test", LocalV4 = test[i], Gateway = $"test-gw-{i}", Subnet = test[i].ToString(), Virtual = true });
             return AssignGroups(list);
         }
         var links = new List<NetLink>();

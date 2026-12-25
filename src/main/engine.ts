@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { EngineEvent } from '../shared/types';
+import { t } from '../shared/i18n';
 
 interface Pending {
   resolve: (value: unknown) => void;
@@ -40,7 +41,7 @@ export class Engine {
     child.stderr.on('data', () => undefined);
     child.stdin.on('error', () => undefined);
     child.on('error', (error) => this.onExit(error.message));
-    child.on('exit', (code) => this.onExit(`O motor encerrou com código ${code ?? 'desconhecido'}.`));
+    child.on('exit', (code) => this.onExit(t('The engine exited with code {0}.', code ?? 'desconhecido')));
   }
 
   private onExit(message: string): void {
@@ -49,7 +50,7 @@ export class Engine {
     this.buffer = '';
     for (const entry of this.pending.values()) {
       if (entry.timer) clearTimeout(entry.timer);
-      entry.reject(new EngineError('engine-down', 'O motor de downloads reiniciou. Tente de novo.'));
+      entry.reject(new EngineError('engine-down', t('The download engine restarted. Try again.')));
     }
     this.pending.clear();
     if (this.stopping) return;
@@ -89,16 +90,16 @@ export class Engine {
     this.pending.delete(message.id);
     if (entry.timer) clearTimeout(entry.timer);
     if (message.ok) entry.resolve(message.data ?? null);
-    else entry.reject(new EngineError(message.error?.code ?? 'internal', message.error?.message ?? 'Erro no motor.'));
+    else entry.reject(new EngineError(message.error?.code ?? 'internal', message.error?.message ?? t('Engine error.')));
   }
 
   call<T>(cmd: string, args?: unknown, timeoutMs = 60000): Promise<T> {
-    if (!this.child) return Promise.reject(new EngineError('engine-down', 'O motor de downloads não está em execução.'));
+    if (!this.child) return Promise.reject(new EngineError('engine-down', t('The download engine is not running.')));
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new EngineError('timeout', 'O motor demorou demais para responder.'));
+        reject(new EngineError('timeout', t('The engine took too long to answer.')));
       }, timeoutMs);
       this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
       this.child?.stdin.write(`${JSON.stringify({ id, cmd, args: args ?? {} })}\n`);

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { parseSpeedInput } from '../shared/format';
+import { formatPlain, parseSpeedInput } from '../shared/format';
 import type { AdvancedSettings, CaptureState } from '../shared/types';
 import { store, useStore } from './store';
+import { t } from '../shared/i18n';
 
 function mbValue(bps: number): string {
-  return bps > 0 ? String(Math.round((bps / (1024 * 1024)) * 100) / 100).replace('.', ',') : '';
+  return bps > 0 ? formatPlain(bps / (1024 * 1024)) : '';
 }
 
 function SpeedField({ label, value, onCommit, hint }: { label: string; value: number; onCommit: (bps: number) => void; hint: string }) {
@@ -18,7 +19,7 @@ function SpeedField({ label, value, onCommit, hint }: { label: string; value: nu
         value={text}
         inputMode="decimal"
         aria-invalid={error}
-        placeholder="Sem limite"
+        placeholder={t('No limit')}
         onChange={(event) => setText(event.target.value)}
         onBlur={() => {
           const parsed = parseSpeedInput(text);
@@ -26,7 +27,7 @@ function SpeedField({ label, value, onCommit, hint }: { label: string; value: nu
           if (parsed !== null) onCommit(parsed);
         }}
       />
-      <small className={error ? 'bad-text' : 'muted'}>{error ? 'Use um número em MB/s, como 2,5.' : hint}</small>
+      <small className={error ? 'bad-text' : 'muted'}>{error ? t('Enter a number in MB/s, such as 2.5.') : hint}</small>
     </label>
   );
 }
@@ -64,7 +65,7 @@ export function SettingsView() {
   useEffect(() => {
     void window.velocity.captureState().then(setCapture);
   }, []);
-  if (!settings) return <div className="page"><p className="muted" role="status">Abrindo os ajustes…</p></div>;
+  if (!settings) return <div className="page"><p className="muted" role="status">{t('Opening the settings…')}</p></div>;
   const advanced = settings.advanced;
   const isAdvanced = settings.mode === 'advanced';
   const setAdvanced = (patch: Partial<AdvancedSettings>) => void store.saveSettings({ advanced: patch });
@@ -78,40 +79,40 @@ export function SettingsView() {
   return (
     <div className="page settings">
       <section className="group">
-        <h2>Fila e destino</h2>
+        <h2>{t('Queue and destination')}</h2>
         <div className="grid">
           <div className="field wide">
-            Pasta de destino
+            {t('Destination folder')}
             <div className="inline">
               <span className="path ellipsis" title={settings.folder}>{settings.folder}</span>
-              <button type="button" className="btn" onClick={() => void window.velocity.pickFolder().then((folder) => { if (folder) void store.saveSettings({ folder }); })}>Trocar pasta</button>
+              <button type="button" className="btn" onClick={() => void window.velocity.pickFolder().then((folder) => { if (folder) void store.saveSettings({ folder }); })}>{t('Change folder')}</button>
             </div>
           </div>
-          <NumberField label="Downloads ao mesmo tempo" value={settings.maxConcurrent} min={1} max={16} onCommit={(value) => void store.saveSettings({ maxConcurrent: value })} />
-          <SpeedField label="Limite total, em MB/s" value={settings.globalLimitBps} hint="Vale para todos os downloads somados." onCommit={(value) => void store.saveSettings({ globalLimitBps: value })} />
-          <SpeedField label="Limite no modo Econômico, em MB/s" value={advanced.ecoLimitBps} hint="Por download." onCommit={(value) => setAdvanced({ ecoLimitBps: value })} />
+          <NumberField label={t('Downloads at the same time')} value={settings.maxConcurrent} min={1} max={16} onCommit={(value) => void store.saveSettings({ maxConcurrent: value })} />
+          <SpeedField label={t('Total limit, in MB/s')} value={settings.globalLimitBps} hint={t('Applies to all downloads together.')} onCommit={(value) => void store.saveSettings({ globalLimitBps: value })} />
+          <SpeedField label={t('Limit in Economy mode, in MB/s')} value={advanced.ecoLimitBps} hint={t('Per download.')} onCommit={(value) => setAdvanced({ ecoLimitBps: value })} />
         </div>
-        <label className="check"><input type="checkbox" checked={settings.autoResume} onChange={(event) => void store.saveSettings({ autoResume: event.target.checked })} /> Continuar os downloads ao abrir o Velocity</label>
-        <label className="check"><input type="checkbox" checked={settings.notifications} onChange={(event) => void store.saveSettings({ notifications: event.target.checked })} /> Avisar quando um download terminar ou parar</label>
+        <label className="check"><input type="checkbox" checked={settings.autoResume} onChange={(event) => void store.saveSettings({ autoResume: event.target.checked })} /> {t('Resume downloads when Velocity opens')}</label>
+        <label className="check"><input type="checkbox" checked={settings.notifications} onChange={(event) => void store.saveSettings({ notifications: event.target.checked })} /> {t('Notify me when a download finishes or stops')}</label>
       </section>
 
       <section className="group">
-        <h2>Modo Avançado</h2>
-        <p className="muted group-hint">{isAdvanced ? 'Estes valores estão em uso.' : 'Só valem no modo Avançado. Escolha o modo na barra lateral.'}</p>
+        <h2>{t('Advanced mode')}</h2>
+        <p className="muted group-hint">{isAdvanced ? t('These values are in use.') : t('Only used in Advanced mode. Choose the mode in the sidebar.')}</p>
         <fieldset className="plain" disabled={!isAdvanced}>
           <div className="grid">
-            <NumberField label="Máximo de conexões" value={advanced.maxConnections} min={1} max={64} onCommit={(value) => setAdvanced({ maxConnections: value })} />
-            <NumberField label="Fragmento mínimo, em KB" value={advanced.minFragmentKiB} min={64} max={1048576} onCommit={(value) => setAdvanced({ minFragmentKiB: value })} />
-            <NumberField label="Buffer por conexão, em KB" value={advanced.bufferKiB} min={64} max={4096} onCommit={(value) => setAdvanced({ bufferKiB: value })} />
-            <SpeedField label="Limite por download, em MB/s" value={advanced.limitBps} hint="Em branco, sem limite." onCommit={(value) => setAdvanced({ limitBps: value })} />
+            <NumberField label={t('Maximum connections')} value={advanced.maxConnections} min={1} max={64} onCommit={(value) => setAdvanced({ maxConnections: value })} />
+            <NumberField label={t('Minimum fragment, in KB')} value={advanced.minFragmentKiB} min={64} max={1048576} onCommit={(value) => setAdvanced({ minFragmentKiB: value })} />
+            <NumberField label={t('Buffer per connection, in KB')} value={advanced.bufferKiB} min={64} max={4096} onCommit={(value) => setAdvanced({ bufferKiB: value })} />
+            <SpeedField label={t('Limit per download, in MB/s')} value={advanced.limitBps} hint={t('Leave blank for no limit.')} onCommit={(value) => setAdvanced({ limitBps: value })} />
           </div>
-          <label className="check"><input type="checkbox" checked={advanced.adaptive} onChange={(event) => setAdvanced({ adaptive: event.target.checked })} /> Ajustar conexões conforme a medição. Desligado, usa sempre o máximo acima. Um 429 do servidor reduz mesmo assim.</label>
-          <label className="check"><input type="checkbox" checked={advanced.verify} onChange={(event) => setAdvanced({ verify: event.target.checked })} /> Reler e conferir os dados do disco ao terminar</label>
-          <label className="check"><input type="checkbox" checked={advanced.multiLink} onChange={(event) => setAdvanced({ multiLink: event.target.checked })} /> Usar mais de uma rede</label>
-          <label className="check"><input type="checkbox" checked={advanced.forceSharedLinks} onChange={(event) => setAdvanced({ forceSharedLinks: event.target.checked })} /> Usar também redes que parecem dividir o mesmo acesso</label>
+          <label className="check"><input type="checkbox" checked={advanced.adaptive} onChange={(event) => setAdvanced({ adaptive: event.target.checked })} /> {t('Adjust connections based on measurements. When off, always uses the maximum above. A 429 from the server still reduces them.')}</label>
+          <label className="check"><input type="checkbox" checked={advanced.verify} onChange={(event) => setAdvanced({ verify: event.target.checked })} /> {t('Read back and check the data on disk when finished')}</label>
+          <label className="check"><input type="checkbox" checked={advanced.multiLink} onChange={(event) => setAdvanced({ multiLink: event.target.checked })} /> {t('Use more than one network')}</label>
+          <label className="check"><input type="checkbox" checked={advanced.forceSharedLinks} onChange={(event) => setAdvanced({ forceSharedLinks: event.target.checked })} /> {t('Also use networks that seem to share the same access')}</label>
           {links.length > 0 ? (
             <div className="field wide">
-              Redes permitidas (nenhuma marcada: todas as físicas)
+              {t('Allowed networks (none selected: all physical ones)')}
               {links.map((link) => (
                 <label key={link.id} className="check">
                   <input
@@ -128,8 +129,8 @@ export function SettingsView() {
       </section>
 
       <section className="group">
-        <h2>Captura do navegador</h2>
-        <p className="muted group-hint">Uma extensão para Chrome, Edge e similares envia os downloads para cá. Cada um espera sua confirmação. Cookies não são enviados, então sites que exigem login podem recusar o download.</p>
+        <h2>{t('Browser capture')}</h2>
+        <p className="muted group-hint">{t('An extension for Chrome, Edge and similar browsers sends downloads here. Each one waits for your confirmation. Cookies are not sent, so sites that need a login may refuse the download.')}</p>
         <label className="check">
           <input
             type="checkbox"
@@ -145,38 +146,38 @@ export function SettingsView() {
               });
             }}
           />
-          Receber downloads da extensão
+          {t('Receive downloads from the extension')}
         </label>
         {captureError ? <p className="form-error" role="alert">{captureError}</p> : null}
         {capture?.enabled ? (
           <>
             <ol className="steps">
-              <li>Abra <span className="mono">chrome://extensions</span>, ligue o modo do desenvolvedor e use Carregar sem compactação.</li>
+              <li>{t('Open')} <span className="mono">chrome://extensions</span>{t(', turn on developer mode and use Load unpacked.')}</li>
               <li>
-                Escolha a pasta <span className="mono path-inline">{capture.extensionPath}</span>{' '}
-                <button type="button" className="link" onClick={() => copy('pasta', capture.extensionPath)}>{copied === 'pasta' ? 'Copiada' : 'Copiar pasta'}</button>
+                {t('Choose the folder')} <span className="mono path-inline">{capture.extensionPath}</span>{' '}
+                <button type="button" className="link" onClick={() => copy('pasta', capture.extensionPath)}>{copied === 'pasta' ? t('Folder copied') : t('Copy folder')}</button>
               </li>
               <li>
-                Nas opções da extensão, informe a porta <span className="mono">{capture.port}</span> e o código de acesso.{' '}
-                <button type="button" className="link" onClick={() => copy('codigo', capture.token)}>{copied === 'codigo' ? 'Copiado' : 'Copiar código'}</button>
+                {t('In the extension options, enter port')} <span className="mono">{capture.port}</span> {t('and the access code.')}{' '}
+                <button type="button" className="link" onClick={() => copy('codigo', capture.token)}>{copied === 'codigo' ? t('Code copied') : t('Copy code')}</button>
               </li>
             </ol>
-            <button type="button" className="btn" onClick={() => void window.velocity.captureRotate().then(setCapture)}>Gerar novo código</button>
+            <button type="button" className="btn" onClick={() => void window.velocity.captureRotate().then(setCapture)}>{t('Generate a new code')}</button>
           </>
         ) : null}
       </section>
 
       <section className="group">
-        <h2>Ferramentas opcionais</h2>
-        <p className="muted group-hint">O aria2 cuida de torrents e links magnet. O yt-dlp baixa vídeos de páginas, e o ffmpeg junta áudio e vídeo. Downloads http e https usam o motor do Velocity e não dependem delas.</p>
+        <h2>{t('Optional tools')}</h2>
+        <p className="muted group-hint">{t('aria2 handles torrents and magnet links. yt-dlp downloads videos from pages, and ffmpeg joins audio and video. http and https downloads use Velocity\'s own engine and do not need them.')}</p>
         <table className="table compact">
-          <thead><tr><th scope="col">Ferramenta</th><th scope="col">Situação</th><th scope="col">Versão</th></tr></thead>
+          <thead><tr><th scope="col">{t('Tool')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Version')}</th></tr></thead>
           <tbody>
-            {state.tools.length === 0 ? <tr><td colSpan={3} className="muted">Procurando as ferramentas…</td></tr> : null}
+            {state.tools.length === 0 ? <tr><td colSpan={3} className="muted">{t('Looking for the tools…')}</td></tr> : null}
             {state.tools.map((tool) => (
               <tr key={tool.name}>
                 <td className="mono">{tool.name}</td>
-                <td className={tool.available ? '' : 'bad-text'}>{tool.available ? (tool.bundled ? 'Incluída no Velocity' : 'Encontrada no computador') : 'Não encontrada'}</td>
+                <td className={tool.available ? '' : 'bad-text'}>{tool.available ? (tool.bundled ? t('Included with Velocity') : t('Found on this computer')) : t('Not found')}</td>
                 <td className="muted ellipsis version">{tool.version}</td>
               </tr>
             ))}

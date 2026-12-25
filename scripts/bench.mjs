@@ -26,7 +26,7 @@ if (externalUrl && !authorized) {
 }
 
 const published = path.join(root, 'engine', 'publish', 'velocity-engine.exe');
-const built = path.join(root, 'engine', 'Velocity.Engine', 'bin', 'Release', 'net8.0-windows10.0.17763.0', 'win-x64', 'velocity-engine.exe');
+const built = path.join(root, 'engine', 'Velocity.Engine', 'bin', 'Release', 'net10.0-windows10.0.17763.0', 'win-x64', 'velocity-engine.exe');
 const engineExe = existsSync(published) ? published : built;
 const aria2Available = spawnSync('aria2c', ['--version'], { stdio: 'ignore' }).status === 0;
 
