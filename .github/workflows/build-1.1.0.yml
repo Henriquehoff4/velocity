@@ -1,0 +1,52 @@
+name: Build 1.1.0
+on:
+  push:
+    branches: [build-1.1.0]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: b77515c6d8b94c7ad4f86dabf9095f7269bc1723
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: aria2 and yt-dlp from their official releases
+        shell: pwsh
+        run: |
+          mkdir t | Out-Null; cd t
+          gh release download -R aria2/aria2 -p '*win-64bit*.zip'
+          gh release download -R yt-dlp/yt-dlp -p yt-dlp.exe -p SHA2-256SUMS
+          $h = (Get-FileHash yt-dlp.exe -Algorithm SHA256).Hash.ToLower()
+          if (-not (Select-String -Path SHA2-256SUMS -Pattern "^$h\s+yt-dlp\.exe$")) { throw 'yt-dlp hash' }
+          Expand-Archive (Get-Item aria2*.zip) .; Copy-Item (Get-ChildItem -Recurse aria2c.exe | Select-Object -First 1) .
+          ls
+          Add-Content $env:GITHUB_PATH $pwd
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm run dist -- --publish never
+      - run: cat resources/tools/ferramentas.json; ls release
+      - name: packaged
+        run: npm run test:packaged
+      - shell: pwsh
+        run: Get-FileHash 'release/Velocity Setup 1.1.0.exe','release/Velocity-1.1.0-portatil.exe' | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+      - uses: actions/upload-artifact@v7
+        with:
+          path: release/Velocity Setup 1.1.0.exe
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: release/Velocity-1.1.0-portatil.exe
+          archive: false
+          if-no-files-found: error
