@@ -225,7 +225,7 @@ public class ServerProblemTests
         var download = new HttpDownload(Harness.Spec(dir.Path, server.Url()));
         var result = await download.RunAsync(CancellationToken.None);
         Assert.Equal(DownloadEnd.Done, result.End);
-        Assert.Contains("mudou", download.Stats.Note);
+        Assert.Contains("changed", download.Stats.Note);
         await TestServer.AssertContentAsync(result.FinalPath, size);
     }
 
@@ -475,7 +475,7 @@ public class MirrorTests
         var download = new HttpDownload(Harness.Spec(dir.Path, a.Url(), Harness.Fixed(4), mirrors: new[] { b.Url() }));
         var result = await download.RunAsync(CancellationToken.None);
         Assert.Equal(DownloadEnd.Done, result.End);
-        Assert.Contains("ignorado", download.Stats.Note);
+        Assert.Contains("ignored", download.Stats.Note);
         await TestServer.AssertContentAsync(result.FinalPath, size);
     }
 

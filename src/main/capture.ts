@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { isAllowedHost, isAllowedOrigin, parseCapture, safeDisplay } from '../shared/links';
 import type { CaptureRequest } from '../shared/types';
+import { t } from '../shared/i18n';
 
 const MAX_BODY = 64 * 1024;
 const MAX_PENDING = 50;
@@ -55,7 +56,7 @@ export class CaptureServer {
         this.server = null;
       }
     }
-    throw new Error('Não foi possível abrir a porta local de captura.');
+    throw new Error(t('Could not open the local capture port.'));
   }
 
   private listen(port: number): Promise<number> {

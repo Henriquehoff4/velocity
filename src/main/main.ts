@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AppInfo, CaptureState, EngineEvent, Item } from '../shared/types';
 import { CaptureServer, newToken } from './capture';
 import { Engine } from './engine';
+import { language, setLocale, t } from '../shared/i18n';
 
 const GROUND = '#0f1418';
 const CAPTURE_PORT = 17654;
@@ -31,7 +32,7 @@ const capture = new CaptureServer(
   (request) => {
     win?.webContents.send('capture:request', request);
     if (win?.isMinimized()) win.restore();
-    if (notify && Notification.isSupported()) new Notification({ title: 'Download capturado do navegador', body: `Confirme no Velocity: ${request.name}` }).show();
+    if (notify && Notification.isSupported()) new Notification({ title: t('Download captured from the browser'), body: t('Confirm it in Velocity: {0}', request.name) }).show();
   },
 );
 
@@ -66,7 +67,7 @@ function engineCommand(): { command: string; args: string[]; tools: string } {
   }
   const root = app.getAppPath();
   const published = path.join(root, 'engine', 'publish', 'velocity-engine.exe');
-  const built = path.join(root, 'engine', 'Velocity.Engine', 'bin', 'Release', 'net8.0-windows10.0.17763.0', 'win-x64', 'velocity-engine.exe');
+  const built = path.join(root, 'engine', 'Velocity.Engine', 'bin', 'Release', 'net10.0-windows10.0.17763.0', 'win-x64', 'velocity-engine.exe');
   const useBuilt = TEST_MODE && existsSync(built);
   return { command: useBuilt || !existsSync(published) ? built : published, args: ['--data', data], tools: path.join(root, 'resources', 'tools') };
 }
@@ -77,6 +78,7 @@ function engineEnv(tools: string): NodeJS.ProcessEnv {
     if (process.env[key]) env[key] = process.env[key];
   }
   env.VELOCITY_TOOLS = tools;
+  env.VELOCITY_LANG = language();
   if (TEST_MODE) {
     env.VELOCITY_TEST = '1';
     if (process.env.VELOCITY_TEST_LINKS) env.VELOCITY_TEST_LINKS = process.env.VELOCITY_TEST_LINKS;
@@ -94,14 +96,14 @@ function maybeNotify(item: Item): void {
   statusById.set(item.id, item.status);
   if (previous === item.status || !notify || !Notification.isSupported() || TEST_MODE) return;
   if (item.status === 'done') {
-    const notification = new Notification({ title: 'Download concluído', body: item.name, icon: iconPath() });
+    const notification = new Notification({ title: t('Download finished'), body: item.name, icon: iconPath() });
     notification.on('click', () => {
       win?.show();
       if (item.finalPath) shell.showItemInFolder(item.finalPath);
     });
     notification.show();
   } else if (item.status === 'failed' || item.status === 'needs-link' || item.status === 'needs-auth') {
-    new Notification({ title: 'Download parado', body: `${item.name}: ${item.errorMessage}`, icon: iconPath() }).show();
+    new Notification({ title: t('Download stopped'), body: `${item.name}: ${item.errorMessage}`, icon: iconPath() }).show();
   }
 }
 
@@ -136,8 +138,8 @@ function registerIpc(): void {
   const fromMainFrame = (event: Electron.IpcMainInvokeEvent) => event.senderFrame === win?.webContents.mainFrame;
   ipcMain.handle('app:info', (): AppInfo => ({ version: app.getVersion(), isPackaged: app.isPackaged, testMode: TEST_MODE, engineReady: engine.ready }));
   ipcMain.handle('engine:call', async (event, command: unknown, args: unknown) => {
-    if (!fromMainFrame(event)) throw new Error('Origem não autorizada.');
-    if (typeof command !== 'string' || !ALLOWED_COMMANDS.has(command)) throw new Error('Comando não permitido.');
+    if (!fromMainFrame(event)) throw new Error(t('Origin not allowed.'));
+    if (typeof command !== 'string' || !ALLOWED_COMMANDS.has(command)) throw new Error(t('Command not allowed.'));
     const timeout = command === 'inspect' || command === 'net.checkPublic' || command === 'updateLink' ? 120000 : 30000;
     try {
       const result = await engine.call(command, args, timeout);
@@ -145,18 +147,18 @@ function registerIpc(): void {
       return { ok: true, data: result };
     } catch (error) {
       const failure = error as { code?: string; message?: string };
-      return { ok: false, code: failure.code ?? 'internal', message: failure.message ?? 'Erro desconhecido.' };
+      return { ok: false, code: failure.code ?? 'internal', message: failure.message ?? t('Unknown error.') };
     }
   });
   ipcMain.handle('dialog:folder', async (event) => {
     if (!fromMainFrame(event)) return null;
     if (TEST_MODE && process.env.VELOCITY_TEST_FOLDER) return process.env.VELOCITY_TEST_FOLDER;
-    const result = await dialog.showOpenDialog(win as BrowserWindow, { title: 'Escolha a pasta de destino', properties: ['openDirectory', 'createDirectory'] });
+    const result = await dialog.showOpenDialog(win as BrowserWindow, { title: t('Choose the destination folder'), properties: ['openDirectory', 'createDirectory'] });
     return result.canceled ? null : result.filePaths[0];
   });
   ipcMain.handle('dialog:torrent', async (event) => {
     if (!fromMainFrame(event)) return null;
-    const result = await dialog.showOpenDialog(win as BrowserWindow, { title: 'Escolha um arquivo .torrent', properties: ['openFile'], filters: [{ name: 'Torrent', extensions: ['torrent'] }] });
+    const result = await dialog.showOpenDialog(win as BrowserWindow, { title: t('Choose a .torrent file'), properties: ['openFile'], filters: [{ name: 'Torrent', extensions: ['torrent'] }] });
     return result.canceled ? null : result.filePaths[0];
   });
   ipcMain.handle('clipboard:read', async (event) => {
@@ -176,17 +178,17 @@ function registerIpc(): void {
     return (await shell.openPath(target)) === '';
   });
   ipcMain.handle('capture:state', (event) => {
-    if (!fromMainFrame(event)) throw new Error('Origem não autorizada.');
+    if (!fromMainFrame(event)) throw new Error(t('Origin not allowed.'));
     return captureState();
   });
   ipcMain.handle('capture:set', async (event, enabled: unknown) => {
-    if (!fromMainFrame(event)) throw new Error('Origem não autorizada.');
+    if (!fromMainFrame(event)) throw new Error(t('Origin not allowed.'));
     captureConfig.enabled = enabled === true;
     saveCapture();
     return captureState();
   });
   ipcMain.handle('capture:rotate', async (event) => {
-    if (!fromMainFrame(event)) throw new Error('Origem não autorizada.');
+    if (!fromMainFrame(event)) throw new Error(t('Origin not allowed.'));
     captureConfig.token = newToken();
     saveCapture();
     return captureState();
@@ -216,6 +218,7 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(async () => {
+  setLocale(app.getLocale());
   Menu.setApplicationMenu(null);
   hardenSession();
   loadCapture();

@@ -104,7 +104,7 @@ public sealed class Aria2Daemon : IDisposable
         lock (_gate)
         {
             if (_process is { HasExited: false }) return;
-            var exe = ToolFinder.Find("aria2c") ?? throw new FatalToolException("tool-missing", "O aria2 não está disponível. Torrent e magnet precisam dele.");
+            var exe = ToolFinder.Find("aria2c") ?? throw new FatalToolException("tool-missing", Lang.Pick("aria2 is not available. Torrents and magnet links need it.", "O aria2 não está disponível. Torrent e magnet precisam dele."));
             _port = FreePort();
             _secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
             var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -114,7 +114,7 @@ public sealed class Aria2Daemon : IDisposable
                 "--no-conf=true", "--check-certificate=true", "--seed-time=0", "--bt-save-metadata=false", "--bt-metadata-only=false",
                 "--follow-torrent=mem", "--continue=true", "--max-concurrent-downloads=16", "--file-allocation=none", "--console-log-level=error", "--summary-interval=0",
             }) info.ArgumentList.Add(arg);
-            _process = Process.Start(info) ?? throw new FatalToolException("tool-failed", "Não foi possível iniciar o aria2.");
+            _process = Process.Start(info) ?? throw new FatalToolException("tool-failed", Lang.Pick("Could not start aria2.", "Não foi possível iniciar o aria2."));
             _process.OutputDataReceived += (_, _) => { };
             _process.ErrorDataReceived += (_, _) => { };
             _process.BeginOutputReadLine();
@@ -133,7 +133,7 @@ public sealed class Aria2Daemon : IDisposable
                 await Task.Delay(100, ct);
             }
         }
-        throw new FatalToolException("tool-failed", "O aria2 não respondeu.");
+        throw new FatalToolException("tool-failed", Lang.Pick("aria2 did not respond.", "O aria2 não respondeu."));
     }
 
     private async Task<JsonNode?> CallRawAsync(string method, JsonArray parameters, CancellationToken ct)
@@ -155,7 +155,7 @@ public sealed class Aria2Daemon : IDisposable
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         using var response = await _http.PostAsync($"http://127.0.0.1:{_port}/jsonrpc", content, ct);
         var node = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct));
-        if (node?["error"] is JsonObject error) throw new FatalToolException("aria2", Json.Str(error, "message", "O aria2 recusou o pedido."));
+        if (node?["error"] is JsonObject error) throw new FatalToolException("aria2", Json.Str(error, "message", Lang.Pick("aria2 refused the request.", "O aria2 recusou o pedido.")));
         return node?["result"];
     }
 
@@ -218,7 +218,7 @@ public sealed class Aria2Job : IJob
             {
                 var path = _uri[5..];
                 var info = new FileInfo(path);
-                if (!info.Exists || info.Length > 10 * 1024 * 1024) return new DownloadResult(DownloadEnd.Failed, "torrent-file", "O arquivo .torrent não foi encontrado ou é grande demais.");
+                if (!info.Exists || info.Length > 10 * 1024 * 1024) return new DownloadResult(DownloadEnd.Failed, "torrent-file", Lang.Pick("The .torrent file was not found or is too large.", "O arquivo .torrent não foi encontrado ou é grande demais."));
                 var base64 = Convert.ToBase64String(await File.ReadAllBytesAsync(path, ct));
                 gid = (await _daemon.CallAsync("aria2.addTorrent", new JsonArray { (JsonNode)base64, new JsonArray(), options }, ct))?.GetValue<string>();
             }
@@ -226,7 +226,7 @@ public sealed class Aria2Job : IJob
             {
                 gid = (await _daemon.CallAsync("aria2.addUri", new JsonArray { new JsonArray { (JsonNode)_uri }, options }, ct))?.GetValue<string>();
             }
-            if (gid == null) return new DownloadResult(DownloadEnd.Failed, "aria2", "O aria2 não aceitou o link.");
+            if (gid == null) return new DownloadResult(DownloadEnd.Failed, "aria2", Lang.Pick("aria2 did not accept the link.", "O aria2 não aceitou o link."));
             double max = 0;
             var started = Environment.TickCount64;
             while (true)
@@ -269,7 +269,7 @@ public sealed class Aria2Job : IJob
                 }
                 if (state is "error" or "removed")
                 {
-                    var message = Json.Str(status, "errorMessage", "O aria2 não conseguiu concluir o download.");
+                    var message = Json.Str(status, "errorMessage", Lang.Pick("aria2 could not finish the download.", "O aria2 não conseguiu concluir o download."));
                     await RemoveResultAsync(gid);
                     return new DownloadResult(DownloadEnd.Failed, "aria2", message);
                 }
@@ -286,7 +286,7 @@ public sealed class Aria2Job : IJob
         }
         catch (HttpRequestException)
         {
-            return new DownloadResult(DownloadEnd.Failed, "aria2", "A comunicação com o aria2 falhou.");
+            return new DownloadResult(DownloadEnd.Failed, "aria2", Lang.Pick("Communication with aria2 failed.", "A comunicação com o aria2 falhou."));
         }
     }
 
@@ -373,7 +373,7 @@ public sealed class YtDlpJob : IJob
     public async Task<DownloadResult> RunAsync(CancellationToken ct)
     {
         var exe = ToolFinder.Find("yt-dlp");
-        if (exe == null) return new DownloadResult(DownloadEnd.Failed, "tool-missing", "O yt-dlp não está disponível. Vídeos de páginas precisam dele.");
+        if (exe == null) return new DownloadResult(DownloadEnd.Failed, "tool-missing", Lang.Pick("yt-dlp is not available. Videos from web pages need it.", "O yt-dlp não está disponível. Vídeos de páginas precisam dele."));
         Directory.CreateDirectory(_folder);
         var info = new ProcessStartInfo(exe)
         {
@@ -389,7 +389,7 @@ public sealed class YtDlpJob : IJob
         var ffmpeg = ToolFinder.Find("ffmpeg");
         foreach (var arg in BuildArguments(_url, _folder, _mode, ffmpeg)) info.ArgumentList.Add(arg);
         using var process = Process.Start(info);
-        if (process == null) return new DownloadResult(DownloadEnd.Failed, "tool-failed", "Não foi possível iniciar o yt-dlp.");
+        if (process == null) return new DownloadResult(DownloadEnd.Failed, "tool-failed", Lang.Pick("Could not start yt-dlp.", "Não foi possível iniciar o yt-dlp."));
         string? final = null;
         var lastError = "";
         double max = 0;
@@ -442,7 +442,7 @@ public sealed class YtDlpJob : IJob
             return new DownloadResult(DownloadEnd.Paused);
         }
         if (process.ExitCode != 0 || final == null)
-            return new DownloadResult(DownloadEnd.Failed, "yt-dlp", lastError.Length > 0 ? Limit(lastError) : "O yt-dlp não conseguiu baixar esse vídeo.");
+            return new DownloadResult(DownloadEnd.Failed, "yt-dlp", lastError.Length > 0 ? Limit(lastError) : Lang.Pick("yt-dlp could not download this video.", "O yt-dlp não conseguiu baixar esse vídeo."));
         var size = File.Exists(final) ? new FileInfo(final).Length : done;
         var seconds = Math.Max(1, Environment.TickCount64 - started) / 1000.0;
         NativeDisk.MarkFromInternet(final);

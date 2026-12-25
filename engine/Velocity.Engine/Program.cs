@@ -85,17 +85,17 @@ while (await input.ReadLineAsync() is { } line)
         catch (HttpRequestException)
         {
             reply["ok"] = false;
-            reply["error"] = new JsonObject { ["code"] = "network", ["message"] = "Não foi possível conectar ao servidor." };
+            reply["error"] = new JsonObject { ["code"] = "network", ["message"] = Lang.Pick("Could not connect to the server.", "Não foi possível conectar ao servidor.") };
         }
         catch (TaskCanceledException)
         {
             reply["ok"] = false;
-            reply["error"] = new JsonObject { ["code"] = "timeout", ["message"] = "O servidor demorou demais para responder." };
+            reply["error"] = new JsonObject { ["code"] = "timeout", ["message"] = Lang.Pick("The server took too long to respond.", "O servidor demorou demais para responder.") };
         }
         catch (Exception e)
         {
             reply["ok"] = false;
-            reply["error"] = new JsonObject { ["code"] = "internal", ["message"] = $"Erro interno do motor: {e.GetType().Name}" };
+            reply["error"] = new JsonObject { ["code"] = "internal", ["message"] = Lang.Pick($"Internal engine error: {e.GetType().Name}", $"Erro interno do motor: {e.GetType().Name}") };
         }
         output.Writer.TryWrite(reply.ToJsonString());
     }));
@@ -133,6 +133,6 @@ async Task<JsonNode?> Dispatch(string command, JsonObject? a)
         case "history.list": return manager.History((int)Json.Long(a, "limit", 200));
         case "history.clear": manager.ClearHistory(); return null;
         case "tools": return manager.Tools();
-        default: throw new EngineError("unknown-command", "Comando desconhecido.");
+        default: throw new EngineError("unknown-command", Lang.Pick("Unknown command.", "Comando desconhecido."));
     }
 }

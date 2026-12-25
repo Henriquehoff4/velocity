@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Velocity — enviar downloads",
+  "name": "__MSG_extensionName__",
+  "default_locale": "en",
   "version": "1.0.0",
-  "description": "Envia os downloads do navegador para o Velocity. Você confirma cada um dentro do aplicativo.",
+  "description": "__MSG_extensionDescription__",
   "permissions": ["downloads", "storage"],
   "host_permissions": ["http://127.0.0.1/*"],
   "background": { "service_worker": "background.js" },

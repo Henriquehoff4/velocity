@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>Velocity</title>
@@ -14,12 +14,12 @@
     </style>
   </head>
   <body>
-    <p>Copie a porta e o código em Velocity, Ajustes, Captura do navegador. Cada download é confirmado dentro do aplicativo.</p>
-    <label><input id="enabled" type="checkbox" /> Enviar downloads para o Velocity</label>
-    <label>Porta<input id="port" type="number" min="1024" max="65535" /></label>
-    <label>Código de acesso<input id="token" type="password" autocomplete="off" /></label>
-    <label>Tamanho mínimo, em MB<input id="min" type="number" min="0" max="100000" /></label>
-    <button id="save" type="button">Salvar e testar</button>
+    <p data-i18n="help">Copy the port and the code from Velocity, Settings, Browser capture. Each download is confirmed inside the app.</p>
+    <label><input id="enabled" type="checkbox" /> <span data-i18n="sendDownloads">Send downloads to Velocity</span></label>
+    <label><span data-i18n="port">Port</span><input id="port" type="number" min="1024" max="65535" /></label>
+    <label><span data-i18n="accessCode">Access code</span><input id="token" type="password" autocomplete="off" /></label>
+    <label><span data-i18n="minimumSize">Minimum size, in MB</span><input id="min" type="number" min="0" max="100000" /></label>
+    <button id="save" type="button" data-i18n="saveAndTest">Save and test</button>
     <div id="status" role="status"></div>
     <script src="options.js"></script>
   </body>

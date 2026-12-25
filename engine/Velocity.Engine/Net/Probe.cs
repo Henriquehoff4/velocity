@@ -106,13 +106,13 @@ public static class HttpProtocol
             if (status is not (301 or 302 or 303 or 307 or 308)) return (response, current, same);
             var location = response.Headers.Location;
             response.Dispose();
-            if (location == null) throw new HttpFailure("bad-redirect", "O servidor pediu um redirecionamento sem destino.", status);
+            if (location == null) throw new HttpFailure("bad-redirect", Lang.Pick("The server asked for a redirect without a destination.", "O servidor pediu um redirecionamento sem destino."), status);
             var next = location.IsAbsoluteUri ? location : new Uri(current, location);
-            if (next.Scheme is not ("http" or "https")) throw new HttpFailure("bad-redirect", "O servidor redirecionou para um endereço que não é HTTP.", status);
+            if (next.Scheme is not ("http" or "https")) throw new HttpFailure("bad-redirect", Lang.Pick("The server redirected to an address that is not HTTP.", "O servidor redirecionou para um endereço que não é HTTP."), status);
             same = same && SameOrigin(origin, next);
             current = next;
         }
-        throw new HttpFailure("too-many-redirects", "O link redirecionou vezes demais.");
+        throw new HttpFailure("too-many-redirects", Lang.Pick("The link redirected too many times.", "O link redirecionou vezes demais."));
     }
 
     public static async Task<ProbeResult> ProbeAsync(HttpMessageInvoker client, Uri url, RequestAuth? auth, CancellationToken ct)
@@ -152,13 +152,13 @@ public static class HttpProtocol
         if (status is >= 200 and < 300) return;
         throw status switch
         {
-            401 or 407 => new HttpFailure("needs-auth", "O servidor pediu usuário e senha.", status),
-            403 => new HttpFailure("forbidden", "O servidor recusou o acesso (403). O link pode ter expirado ou exigir login.", status),
-            404 => new HttpFailure("not-found", "O arquivo não existe mais nesse endereço (404).", status),
-            410 => new HttpFailure("gone", "O link expirou (410).", status),
-            429 => new HttpFailure("throttled", "O servidor pediu para reduzir as requisições (429).", status, RetryAfterMs(response)),
-            503 => new HttpFailure("throttled", "O servidor está sobrecarregado (503).", status, RetryAfterMs(response)),
-            _ => new HttpFailure("http", $"O servidor respondeu com erro {status}.", status),
+            401 or 407 => new HttpFailure("needs-auth", Lang.Pick("The server asked for a user name and password.", "O servidor pediu usuário e senha."), status),
+            403 => new HttpFailure("forbidden", Lang.Pick("The server refused access (403). The link may have expired or may need a login.", "O servidor recusou o acesso (403). O link pode ter expirado ou exigir login."), status),
+            404 => new HttpFailure("not-found", Lang.Pick("The file no longer exists at this address (404).", "O arquivo não existe mais nesse endereço (404)."), status),
+            410 => new HttpFailure("gone", Lang.Pick("The link expired (410).", "O link expirou (410)."), status),
+            429 => new HttpFailure("throttled", Lang.Pick("The server asked for fewer requests (429).", "O servidor pediu para reduzir as requisições (429)."), status, RetryAfterMs(response)),
+            503 => new HttpFailure("throttled", Lang.Pick("The server is overloaded (503).", "O servidor está sobrecarregado (503)."), status, RetryAfterMs(response)),
+            _ => new HttpFailure("http", Lang.Pick($"The server responded with error {status}.", $"O servidor respondeu com erro {status}."), status),
         };
     }
 

@@ -8,6 +8,12 @@ describe('extractLinks', () => {
     expect(extractLinks(text)).toEqual(['https://a.com/x.zip', 'http://b.org/y.iso', 'magnet:?xt=urn:btih:abc']);
   });
 
+  it('keeps a closing parenthesis that belongs to the link', () => {
+    expect(extractLinks('https://en.wikipedia.org/wiki/Bond_(finance)')).toEqual(['https://en.wikipedia.org/wiki/Bond_(finance)']);
+    expect(extractLinks('(see https://a.com/setup_(x64).)')).toEqual(['https://a.com/setup_(x64)']);
+    expect(extractLinks('(see https://a.com/x.zip)')).toEqual(['https://a.com/x.zip']);
+  });
+
   it('ignores other schemes', () => {
     expect(extractLinks('file:///c:/windows javascript:alert(1) ftp://a.com/x')).toEqual([]);
   });

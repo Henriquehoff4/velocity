@@ -1,11 +1,23 @@
+import { t } from './i18n';
+
 const LINK_PATTERN = /(?:https?:\/\/|magnet:\?)[^\s"'<>]+/gi;
+
+function trimEnd(raw: string): string {
+  let link = raw;
+  for (;;) {
+    const last = link.at(-1);
+    if (last === ',' || last === '.' || last === ';') link = link.slice(0, -1);
+    else if (last === ')' && link.split(')').length > link.split('(').length) link = link.slice(0, -1);
+    else return link;
+  }
+}
 
 export function extractLinks(text: string): string[] {
   const found = text.match(LINK_PATTERN) ?? [];
   const seen = new Set<string>();
   const result: string[] = [];
   for (const raw of found) {
-    const clean = raw.replace(/[),.;]+$/, '');
+    const clean = trimEnd(raw);
     if (clean.length > 16384 || seen.has(clean)) continue;
     seen.add(clean);
     result.push(clean);
@@ -16,7 +28,7 @@ export function extractLinks(text: string): string[] {
 export function safeDisplay(url: string): string {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol === 'magnet:') return 'Link magnet';
+    if (parsed.protocol === 'magnet:') return t('Magnet link');
     return `${parsed.host}${parsed.pathname}`;
   } catch {
     return '';

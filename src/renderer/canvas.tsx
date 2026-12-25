@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { formatBytes, formatSpeed } from '../shared/format';
 import type { Item, MapData } from '../shared/types';
 import { SERIES_LENGTH, store, type Series } from './store';
+import { t } from '../shared/i18n';
 
 const TRACK = '#232b32';
 const DONE = '#4f8a9e';
@@ -85,17 +86,17 @@ export function FragmentMap({ item, map }: { item: Item; map: MapData | null }) 
     const row = Math.min(ROWS - 1, Math.floor(y / (rowHeight + gap)));
     const offset = (row + x / size.width) * (total / ROWS);
     const span = map.active.find((entry) => offset >= entry.s && offset < entry.e);
-    const name = span ? item.links?.find((link) => link.id === span.l)?.name ?? 'rede' : '';
+    const name = span ? item.links?.find((link) => link.id === span.l)?.name ?? t('another network') : '';
     const text = span
-      ? `Fragmento em ${formatBytes(span.s)}: faltam ${formatBytes(span.e - span.p)}, a ${formatSpeed(span.v)} por ${name}`
+      ? t('Fragment at {0}: {1} left, at {2} through {3}', formatBytes(span.s), formatBytes(span.e - span.p), formatSpeed(span.v), name)
       : map.done.some(([start, end]) => offset >= start && offset < end)
-        ? `${formatBytes(offset)}: já gravado`
-        : `${formatBytes(offset)}: ainda falta`;
+        ? t('{0}: already written', formatBytes(offset))
+        : t('{0}: still missing', formatBytes(offset));
     setHover({ x: Math.min(x, size.width - 260), y, text });
   };
 
   const percent = total > 0 ? Math.round((item.done / total) * 100) : 0;
-  const label = `Mapa do arquivo: ${percent}% gravado, ${map?.active.length ?? 0} fragmentos em andamento.`;
+  const label = t('File map: {0}% written, {1} fragments in progress.', percent, map?.active.length ?? 0);
   return (
     <div className="map-wrap">
       <canvas ref={ref} className="fragment-map" role="img" aria-label={label} onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
@@ -154,9 +155,9 @@ export function SpeedChart({ series, label, version }: { series: Series | undefi
     ctx.textAlign = 'left';
     ctx.fillStyle = MUTED;
     const seconds = Math.round(windowOf(series) / 4);
-    ctx.fillText(seconds >= 120 ? '2 min atrás' : `${seconds} s atrás`, left, size.height - 4);
+    ctx.fillText(seconds >= 120 ? t('2 min ago') : t('{0} s ago', seconds), left, size.height - 4);
     ctx.textAlign = 'right';
-    ctx.fillText('agora', size.width, size.height - 4);
+    ctx.fillText(t('now'), size.width, size.height - 4);
     if (!series || series.filled < 2) return;
     const span = windowOf(series);
     const xOf = (age: number) => size.width - (age / (span - 1)) * plotWidth;
@@ -185,7 +186,7 @@ export function SpeedChart({ series, label, version }: { series: Series | undefi
         ctx.lineTo(Math.round(hoverX) + 0.5, TOP_PAD + plotHeight);
         ctx.stroke();
         const value = series.total[(series.head - 1 - age + SERIES_LENGTH * 2) % SERIES_LENGTH];
-        setTip(`${formatSpeed(value)}, ${Math.round(age / 4)} s atrás`);
+        setTip(t('{0}, {1} s ago', formatSpeed(value), Math.round(age / 4)));
       } else setTip('');
     }
   }, [series, version, size, hoverX]);

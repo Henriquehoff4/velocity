@@ -12,7 +12,7 @@ const api: VelocityApi = {
   call: async <T,>(command: string, args?: unknown): Promise<T> => {
     const reply = (await ipcRenderer.invoke('engine:call', command, args)) as { ok: boolean; data?: T; code?: string; message?: string };
     if (reply.ok) return reply.data as T;
-    throw new Error(reply.message ?? 'Erro desconhecido.');
+    throw new Error(reply.message ?? 'Unknown error.');
   },
   onEvent: (listener) => subscribe<EngineEvent>('engine:event', listener),
   pickFolder: () => ipcRenderer.invoke('dialog:folder'),

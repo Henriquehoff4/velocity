@@ -7,21 +7,22 @@ import { NetworksView } from './Networks';
 import { SettingsView } from './SettingsView';
 import { Logo } from './ui';
 import { store, useStore } from './store';
+import { t } from '../shared/i18n';
 
 type View = 'downloads' | 'networks' | 'history' | 'settings';
 
 const NAV: { id: View; label: string }[] = [
-  { id: 'downloads', label: 'Downloads' },
-  { id: 'networks', label: 'Redes' },
-  { id: 'history', label: 'Histórico' },
-  { id: 'settings', label: 'Ajustes' },
+  { id: 'downloads', label: t('Downloads') },
+  { id: 'networks', label: t('Networks') },
+  { id: 'history', label: t('History') },
+  { id: 'settings', label: t('Settings') },
 ];
 
 export const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: 'auto', label: 'Automático', hint: 'Mede e ajusta as conexões sozinho.' },
-  { id: 'turbo', label: 'Turbo', hint: 'Até 32 conexões, sobe mais rápido e recua se o servidor reclamar.' },
-  { id: 'eco', label: 'Econômico', hint: 'Até 2 conexões e limite de banda.' },
-  { id: 'advanced', label: 'Avançado', hint: 'Você define conexões, limites e redes em Ajustes.' },
+  { id: 'auto', label: t('Automatic'), hint: t('Measures and adjusts the connections by itself.') },
+  { id: 'turbo', label: t('Turbo'), hint: t('Up to 32 connections. Ramps up faster and backs off if the server complains.') },
+  { id: 'eco', label: t('Economy'), hint: t('Up to 2 connections, with a bandwidth limit.') },
+  { id: 'advanced', label: t('Advanced'), hint: t('You set connections, limits and networks in Settings.') },
 ];
 
 export function App() {
@@ -40,7 +41,7 @@ export function App() {
           <Logo />
           <span>Velocity</span>
         </div>
-        <nav aria-label="Seções">
+        <nav aria-label={t('Sections')}>
           {NAV.map((entry) => (
             <button key={entry.id} type="button" className={`nav-item${view === entry.id ? ' on' : ''}`} aria-current={view === entry.id ? 'page' : undefined} onClick={() => setView(entry.id)}>
               {entry.label}
@@ -49,7 +50,7 @@ export function App() {
           ))}
         </nav>
         <fieldset className="modes">
-          <legend>Modo de velocidade</legend>
+          <legend>{t('Speed mode')}</legend>
           {MODES.map((entry) => (
             <label key={entry.id} className={`mode${mode === entry.id ? ' on' : ''}`}>
               <input type="radio" name="mode" value={entry.id} checked={mode === entry.id} onChange={() => void store.saveSettings({ mode: entry.id })} />
@@ -63,23 +64,23 @@ export function App() {
         <h1>{NAV.find((entry) => entry.id === view)?.label}</h1>
         <div className="top-right">
           <div className="top-speed" aria-live="off">
-            <span className="muted">Total agora</span>
+            <span className="muted">{t('Total now')}</span>
             <strong className="num">{formatSpeed(state.total)}</strong>
           </div>
           {view === 'downloads' ? (
             <>
-              <button type="button" className="btn" disabled={!anyRunning} onClick={() => void window.velocity.call('pauseAll')}>Pausar tudo</button>
-              <button type="button" className="btn" disabled={!anyPaused} onClick={() => void window.velocity.call('resumeAll')}>Continuar tudo</button>
+              <button type="button" className="btn" disabled={!anyRunning} onClick={() => void window.velocity.call('pauseAll')}>{t('Pause all')}</button>
+              <button type="button" className="btn" disabled={!anyPaused} onClick={() => void window.velocity.call('resumeAll')}>{t('Resume all')}</button>
             </>
           ) : null}
         </div>
       </header>
       <main className="sheet">
-        {state.engineDown ? <div className="banner bad" role="alert">O motor de downloads parou e está reiniciando. Os downloads continuam de onde pararam.</div> : null}
+        {state.engineDown ? <div className="banner bad" role="alert">{t('The download engine stopped and is restarting. Downloads will carry on from where they were.')}</div> : null}
         {state.loadError ? (
           <div className="banner bad" role="alert">
-            Não foi possível carregar os dados: {state.loadError}
-            <button type="button" className="btn" onClick={() => void store.load()}>Tentar de novo</button>
+            {t('Could not load the data:')} {state.loadError}
+            <button type="button" className="btn" onClick={() => void store.load()}>{t('Try again')}</button>
           </div>
         ) : null}
         {view === 'downloads' ? <DownloadsView /> : null}

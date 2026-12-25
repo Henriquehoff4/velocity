@@ -37,7 +37,7 @@ const sha256 = (file) => new Promise((resolve, reject) => {
 const server = await startServer(0, '0.0.0.0');
 const origin = `http://127.0.0.1:${server.port}`;
 const debugPort = 19000 + Math.floor(Math.random() * 2000);
-const app = spawn(exe, [`--user-data-dir=${userData}`, `--remote-debugging-port=${debugPort}`], {
+const app = spawn(exe, [`--user-data-dir=${userData}`, '--lang=pt-BR', `--remote-debugging-port=${debugPort}`], {
   stdio: 'ignore',
   env: { ...process.env, VELOCITY_TEST: '1', VELOCITY_TEST_LINKS: '127.0.0.9', VELOCITY_USER_DATA: path.join(base, 'ignorar'), VELOCITY_TEST_FOLDER: path.join(base, 'ignorar') },
 });

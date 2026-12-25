@@ -2,7 +2,7 @@
   "name": "velocity",
   "productName": "Velocity",
   "version": "1.0.0",
-  "description": "Velocity, gerenciador de downloads para Windows.",
+  "description": "Velocity, a download manager for Windows.",
   "private": true,
   "license": "MIT",
   "main": "dist-electron/main/main.js",
