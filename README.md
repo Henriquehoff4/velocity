@@ -1,58 +1,87 @@
 # Velocity
 
-Gerenciador de downloads para Windows 11. Interface em Electron, React e TypeScript. Motor em .NET 8.
+[![CI](https://github.com/Henriquehoff4/velocity/actions/workflows/ci.yml/badge.svg)](https://github.com/Henriquehoff4/velocity/actions/workflows/ci.yml)
 
-## Capturas de tela
+[Português](README.pt-BR.md)
 
-![Download em andamento, com mapa do arquivo e velocidade por rede](docs/screenshots/downloads.png)
+A download manager for Windows 11 that can use more than one internet connection at the same time and checks every piece of the file after writing it. The interface is Electron, React and TypeScript. The download engine is .NET 10.
 
-![Tela de redes, com os acessos independentes encontrados](docs/screenshots/redes.png)
+The interface is in English and Brazilian Portuguese, and follows the language of Windows.
 
-![Histórico de downloads](docs/screenshots/historico.png)
+## Screenshots
 
-Imagens feitas com um servidor local de teste.
+![A download in progress, with the file map and the speed of each network](docs/screenshots/en/downloads.png)
 
-## Instalar
+![Networks screen, listing the independent connections found](docs/screenshots/en/networks.png)
 
-Baixe na aba [Releases](https://github.com/Henriquehoff4/velocity/releases):
+![Download history](docs/screenshots/en/history.png)
 
-- `Velocity Setup 1.0.0.exe`: instalador (na aba Releases o GitHub mostra como `Velocity.Setup.1.0.0.exe`).
-- `Velocity-1.0.0-portatil.exe`: não precisa de instalação.
+Taken with a local test server.
 
-O executável não tem assinatura digital, então o SmartScreen pode avisar na primeira vez. Clique em "Mais informações" e "Executar assim mesmo".
+## What it does
 
-## Comandos
+- **Uses several networks at once.** Each connection is bound to one network interface, such as Ethernet and a phone hotspot, and the faster network ends up doing more of the work. If one drops, the others finish the file. No Windows route or setting is changed. This needs a server that accepts partial requests.
+- **Checks what it writes.** Each piece gets a hash when it is written. At the end the file is read back and compared, and anything that does not match is downloaded again. You can turn the final check off in Advanced mode.
+- **Resumes after a crash or a power cut**, using a journal kept next to the partial file.
+- **Tunes itself.** Automatic mode measures the speed and adjusts the number of connections. There are also Turbo, Economy and Advanced modes.
+- **Handles real servers:** expired links, HTTP 429, logins, mirrors, checksums and servers that ignore range requests.
+- **Torrents and video**, through aria2 and yt-dlp.
+- **Optional browser extension** that sends Chrome and Edge downloads to Velocity. Each one is confirmed in the app.
+
+## Install
+
+Download it from [Releases](https://github.com/Henriquehoff4/velocity/releases):
+
+- `Velocity.Setup.1.0.0.exe`: installer.
+- `Velocity-1.0.0-portatil.exe`: portable, nothing to install.
+
+The executable is not code signed, so SmartScreen may warn you the first time. Choose "More info" and then "Run anyway".
+
+## Build from source
+
+You need Windows, Node.js 22 or newer and the .NET 10 SDK.
 
 ```
 npm install
 node node_modules/electron/install.js
-npm run tools
 npm run build:engine
 npm start
 ```
 
-- `npm run test:all`: typecheck, unidade, motor e Electron real, com servidores HTTP locais.
-- `npm run test:packaged`: testa `release/win-unpacked`.
-- `npm run bench`: compara GET convencional, Velocity e aria2 em servidor local.
-- `npm run bench -- --url <link> --authorized`: benchmark externo opcional, consome banda de verdade.
-- `npm run dist`: gera o instalador e o portátil em `release/`.
+Torrents and video also need `aria2c.exe` and `yt-dlp.exe`. In development, Velocity finds them in your `PATH`. `npm run tools` copies them from the `PATH` into `resources/tools`, so that `npm run dist` can include them in the installer.
 
-## Arquitetura
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Checks the TypeScript types |
+| `npm test` | Unit tests |
+| `npm run test:engine` | Engine tests, against local HTTP servers |
+| `npm run test:e2e` | Drives the real app with local servers |
+| `npm run test:all` | All of the above |
+| `npm run bench` | Compares a plain GET, Velocity and aria2 on a local server |
+| `npm run dist` | Builds the installer and the portable version into `release/` |
 
-- `src/renderer`: interface. Só fala com o motor pela lista de comandos do preload.
-- `src/main`: janela, IPC, inicialização do motor e servidor local de captura do navegador.
-- `engine/Velocity.Engine/Core`: fragmentação, controle de conexões, journal, disco.
-- `engine/Velocity.Engine/Net`: monitor de redes, sockets presos a cada interface, HTTP.
-- `engine/Velocity.Engine/Persist`: fila, histórico, ajustes, senhas protegidas por DPAPI.
-- `engine/Velocity.Engine/Tools`: aria2 para torrents e yt-dlp para vídeo.
-- `browser-extension`: extensão MV3 opcional.
+`npm run bench -- --url <link> --authorized` runs the benchmark against a real server. It uses real bandwidth, so only point it at servers you are allowed to test.
 
-O motor conversa com a interface por NDJSON em stdin e stdout.
+## Architecture
 
-## Integridade
+- `src/renderer`: the interface. It can only reach the engine through a fixed list of commands.
+- `src/main`: window, IPC, engine startup and the local server that receives downloads from the browser extension.
+- `engine/Velocity.Engine/Core`: splitting the file, connection control, journal and disk.
+- `engine/Velocity.Engine/Net`: network monitor, sockets bound to each interface, HTTP.
+- `engine/Velocity.Engine/Persist`: queue, history, settings and passwords protected with DPAPI.
+- `engine/Velocity.Engine/Tools`: aria2 for torrents and yt-dlp for video.
+- `browser-extension`: optional Manifest V3 extension.
 
-Cada trecho gravado tem um hash XxHash3 registrado em um journal `.vdl`. Ao terminar, o arquivo é relido e comparado, e o que não confere é baixado de novo. Com a conferência desligada no modo Avançado, cada checkpoint força a gravação em disco. Isso protege contra erro de disco e queda de energia, não contra um servidor que entrega o arquivo errado. Para isso, informe o checksum.
+The engine and the interface exchange NDJSON over stdin and stdout.
 
-## Licença
+## What the integrity check covers
 
-MIT. Veja `LICENSE`. Ferramentas de terceiros incluídas nos instaladores (aria2, GPL-2.0-or-later; yt-dlp, Unlicense): veja `THIRD-PARTY-NOTICES.md`.
+Each piece has an XxHash3 hash stored in a `.vdl` journal. This protects you from disk errors and power cuts. It does not protect you from a server that sends the wrong file: for that, enter the checksum published by the author.
+
+## Contributing
+
+Issues and pull requests are welcome, in English or Portuguese. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE). The installers include third-party tools (aria2, GPL-2.0-or-later, and yt-dlp, Unlicense). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
